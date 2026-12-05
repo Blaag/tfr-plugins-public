@@ -180,6 +180,25 @@ a positive number no greater than 10. `frames_per_second` must be positive and
 no greater than 30. Both fields are optional, and unknown configuration fields
 are rejected.
 
+`acid_rain` sends sparse luminous drops through the viewport and starts corrosion
+where they strike visible text. The seeded liquid front spreads through eight
+neighboring cells with downward-biased, spatially coherent variation, producing
+branching rivulets and irregular merged pools rather than geometric diamond
+contours. `density` ranges from `0` through `1`, and `streak_length` is an integer
+from `1` through `12`.
+
+`water_ripple` is a seeded depth-charge clear: an off-center impact launches an
+irregular cyan shockwave, distorts and displaces glyphs along its crest, follows
+with a darker backwash, and throws bounded foam and spray across the pane.
+`duration_seconds` defaults to `3`, and `frames_per_second` defaults to `24`.
+
+`neon_melt` and `wax_melt` share a deterministic typographic liquefaction engine
+but remain independently selectable effects. Neon melt uses fast, narrow cyan
+and magenta strands, electric droplets, and a purple glowing puddle. Wax melt
+uses slower cream, amber, and orange deformation with thicker strands, heavier
+drops, and a broad brown puddle. Their default durations are `3` and `3.8`
+seconds respectively; both default to `24` frames per second.
+
 `spotlight` first fades the visible text into the pane background, then sends
 seeded circular lights of varying sizes across diagonal paths through the pane.
 Text inside a light retains its original style, while a dimmed, dithered feather

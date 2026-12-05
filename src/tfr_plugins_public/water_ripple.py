@@ -100,8 +100,8 @@ def render_water_ripple(context: ScreenClearContext) -> list[tuple[str, str]]:
     if height == 0 or context.width < 1:
         return []
     progress = min(1.0, max(0.0, context.progress))
-    center_column = (context.width - 1) / 2
-    center_row = (height - 1) / 2
+    center_column = (context.width - 1) * (0.44 + _variation(context.seed, 71, 1) * 0.12)
+    center_row = (height - 1) * (0.42 + _variation(context.seed, 73, 2) * 0.16)
     maximum_radius = max(
         math.hypot((column - center_column) * _CELL_ASPECT, row - center_row)
         for column in (0, context.width - 1)
@@ -119,19 +119,76 @@ def render_water_ripple(context: ScreenClearContext) -> list[tuple[str, str]]:
             (cell_center - center_column) * _CELL_ASPECT,
             row - center_row,
         )
-        jitter = _variation(context.seed, row, column) * 0.025
-        activation = min(0.64, (radius / maximum_radius if maximum_radius else 0.0) * 0.6 + jitter)
-        local_progress = min(1.0, max(0.0, (progress - activation) / (1 - activation)))
-        rendered = _ripple_cell(character, local_progress)
-        if rendered is None:
+        angle = math.atan2(row - center_row, (cell_center - center_column) * _CELL_ASPECT)
+        irregularity = 1 + math.sin(angle * 3 + context.seed * 0.17) * 0.055
+        irregularity += math.sin(angle * 7 - context.seed * 0.09) * 0.025
+        jitter = (_variation(context.seed, row, column) - 0.5) * 0.018
+        activation = min(
+            0.64,
+            (radius / maximum_radius if maximum_radius else 0.0) * 0.58 * irregularity + jitter,
+        )
+        age = progress - activation
+        if age < 0:
+            grid[row][column] = (source_style, character)
+            for offset in range(1, character_width):
+                grid[row][column + offset] = ("", "")
             continue
-        style, output_character = rendered
-        if local_progress <= 0:
-            style = source_style
-        grid[row][column] = (style, output_character)
+        if age >= 0.3:
+            continue
+        radial_column = -1 if cell_center < center_column else 1
+        radial_row = -1 if row < center_row else 1
+        if age < 0.055:
+            target_column = max(0, min(context.width - character_width, column + radial_column))
+            target_row = max(0, min(height - 1, row + radial_row))
+            style, output_character = "bold fg:#d7ffff", character
+        elif age < 0.115:
+            target_column = column
+            target_row = row
+            style = "bold fg:#5fd7ff"
+            output_character = (
+                "≈"
+                if character_width == 1
+                and _variation(context.seed, row + 11, column) > 0.55
+                else character
+            )
+        elif age < 0.19:
+            pull = 1 if age > 0.15 else 0
+            target_column = max(
+                0,
+                min(context.width - character_width, column - radial_column * pull),
+            )
+            target_row = max(0, min(height - 1, row - radial_row * pull))
+            style, output_character = "fg:#5f87d7", character
+        else:
+            target_column = column
+            target_row = row
+            style = "fg:#30305f"
+            output_character = "·" if character_width == 1 else character
+        grid[target_row][target_column] = (style, output_character)
         padding = max(0, character_width - terminal_cell_width(output_character))
         for offset in range(1, character_width):
-            grid[row][column + offset] = ("", " " if offset <= padding else "")
+            if target_column + offset < context.width:
+                grid[target_row][target_column + offset] = (
+                    "",
+                    " " if offset <= padding else "",
+                )
+
+    if 0.035 < progress < 0.5:
+        for index in range(10):
+            launch = 0.035 + _variation(context.seed, index, 80) * 0.06
+            age = (progress - launch) / 0.42
+            if not 0 <= age <= 1:
+                continue
+            direction = (_variation(context.seed, index, 81) - 0.5) * 2
+            distance = (2 + _variation(context.seed, index, 82) * context.width * 0.18) * age
+            column = round(center_column + direction * distance)
+            height_offset = 2 + _variation(context.seed, index, 83) * height * 0.2
+            row = round(center_row - math.sin(age * math.pi) * height_offset)
+            if 0 <= row < height and 0 <= column < context.width:
+                grid[row][column] = (
+                    "bold fg:#87d7ff" if age < 0.55 else "fg:#5f87d7",
+                    "•" if age < 0.45 else "°" if age < 0.75 else "·",
+                )
 
     return _render_grid(grid)
 
@@ -146,7 +203,7 @@ class WaterRipplePlugin:
                 "unknown water_ripple fields: " + ", ".join(sorted(unknown))
             )
         duration_seconds = _positive_number(
-            config.get("duration_seconds", 2.6), "duration_seconds"
+            config.get("duration_seconds", 3.0), "duration_seconds"
         )
         if duration_seconds > MAX_SCREEN_CLEAR_DURATION_SECONDS:
             raise PluginRegistrationError(

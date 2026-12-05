@@ -95,6 +95,7 @@ def test_manifest_records_compatibility_plugins_and_artifact(tmp_path: Path, mon
             "film_burn",
             "flame",
             "gag",
+            "neon_melt",
             "sandstorm",
             "speaker_effects",
             "spotlight",
@@ -102,6 +103,7 @@ def test_manifest_records_compatibility_plugins_and_artifact(tmp_path: Path, mon
             "vortex",
             "water",
             "water_ripple",
+            "wax_melt",
         ]
     )
     assert manifest["artifact"]["sha256"] == hashlib.sha256(b"wheel").hexdigest()
