@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import heapq
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -190,22 +191,52 @@ def _corrosion_schedule(
         for drop in drops
         if drop.collision_row is not None and drop.impact is not None
     )
-    height_scale = max(1, len(context.lines) - 1)
+    height = len(context.lines)
+    height_scale = max(1, height - 1)
     schedule: dict[tuple[int, int], float] = {}
+    arrivals: dict[tuple[int, int], float] = {}
+    if impacts:
+        frontier: list[tuple[float, int, int]] = []
+        for row, column, impact in impacts:
+            key = (row, column)
+            if impact < arrivals.get(key, math.inf):
+                arrivals[key] = impact
+                heapq.heappush(frontier, (impact, row, column))
+        neighbors = (
+            (-1, -1), (-1, 0), (-1, 1),
+            (0, -1), (0, 1),
+            (1, -1), (1, 0), (1, 1),
+        )
+        while frontier:
+            arrival, row, column = heapq.heappop(frontier)
+            if arrival != arrivals.get((row, column)) or arrival >= 0.7:
+                continue
+            for row_step, column_step in neighbors:
+                following_row = row + row_step
+                following_column = column + column_step
+                if not (0 <= following_row < height and 0 <= following_column < context.width):
+                    continue
+                diagonal = row_step != 0 and column_step != 0
+                direction = 0.76 if row_step > 0 else 1.16 if row_step < 0 else 1.0
+                phase = context.seed * 0.013 + following_row * 0.73 + following_column * 0.29
+                coherent_noise = 0.82 + 0.18 * (
+                    math.sin(phase) * 0.6 + math.sin(phase * 0.47 + 1.7) * 0.4
+                )
+                random_noise = 0.9 + _variation(
+                    context.seed,
+                    following_row * 1_009 + following_column * 37 + 71,
+                ) * 0.2
+                step_cost = (0.041 if diagonal else 0.032) * direction
+                candidate = arrival + step_cost * coherent_noise * random_noise
+                key = (following_row, following_column)
+                if candidate < arrivals.get(key, math.inf):
+                    arrivals[key] = candidate
+                    heapq.heappush(frontier, (candidate, following_row, following_column))
     for row, column, _character_width, character, _style in cells:
         if character.isspace():
             continue
         if impacts:
-            arrival = min(
-                impact
-                + (abs(row - impact_row) * 1.5 + abs(column - impact_column)) * 0.035
-                + (
-                    0
-                    if (row, column) == (impact_row, impact_column)
-                    else _variation(context.seed, row * 1_009 + column * 37 + 5) * 0.025
-                )
-                for impact_row, impact_column, impact in impacts
-            )
+            arrival = arrivals.get((row, column), 0.7)
         else:
             # A zero-density effect still has to fulfill the screen-clear contract.
             # Keep the old quiet top-to-bottom diffusion when no rain can strike.

@@ -142,6 +142,19 @@ def test_impact_diffuses_to_nearby_text_before_distant_text() -> None:
     assert impacts[(2, 4)] < impacts[(4, 4)]
 
 
+def test_corrosion_front_is_not_a_manhattan_diamond() -> None:
+    source = context(("AAAAAAA",) * 7, 7, 0, seed=19)
+    cells = _source_cells(source)
+
+    impacts = _corrosion_schedule(source, cells, (_Drop(3, 3, 0.1, 10, 3, 0.1),))
+
+    # Both targets are Manhattan distance two from the impact. Eight-neighbor,
+    # noisy liquid propagation reaches them at different times instead of
+    # drawing a diamond contour.
+    assert impacts[(4, 4)] != impacts[(3, 5)]
+    assert impacts[(4, 4)] < impacts[(3, 5)]
+
+
 def test_density_controls_sparse_drop_population_not_text_column_count() -> None:
     source = context(("X" * 80,) * 20, 80, 0)
 

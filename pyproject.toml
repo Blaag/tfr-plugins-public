@@ -16,6 +16,7 @@ doom_fire = "tfr_plugins_public.doom_fire:plugin"
 film_burn = "tfr_plugins_public.film_burn:plugin"
 flame = "tfr_plugins_public.flame:plugin"
 gag = "tfr_plugins_public.gag:plugin"
+neon_melt = "tfr_plugins_public.neon_melt:plugin"
 sandstorm = "tfr_plugins_public.sandstorm:plugin"
 speaker_effects = "tfr_plugins_public.speaker_effects:plugin"
 spotlight = "tfr_plugins_public.spotlight:plugin"
@@ -23,6 +24,7 @@ terminal_reveal = "tfr_plugins_public.terminal_reveal:plugin"
 vortex = "tfr_plugins_public.vortex:plugin"
 water = "tfr_plugins_public.water:plugin"
 water_ripple = "tfr_plugins_public.water_ripple:plugin"
+wax_melt = "tfr_plugins_public.wax_melt:plugin"
 
 [build-system]
 requires = ["uv_build==0.12.15"]

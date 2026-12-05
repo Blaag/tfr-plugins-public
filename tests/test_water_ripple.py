@@ -50,7 +50,7 @@ def test_water_ripple_starts_with_source_text_and_finishes_empty() -> None:
 def test_ripple_dissolves_from_the_center_outward() -> None:
     lines = ("AAAAAAAAA",) * 5
 
-    rendered = fragment_list_to_text(render_water_ripple(context(lines, 9, 0.92))).split("\n")
+    rendered = fragment_list_to_text(render_water_ripple(context(lines, 9, 0.5))).split("\n")
 
     assert rendered[0][0] == "A"
     assert rendered[2][4] == " "
@@ -62,6 +62,18 @@ def test_ripple_recolors_characters_without_replacing_them() -> None:
     assert [stage[1] for stage in stages if stage is not None] == ["A"] * 6
     assert len({stage[0] for stage in stages if stage is not None}) == 6
     assert all("fg:#" in stage[0] for stage in stages if stage is not None)
+
+
+def test_depth_charge_adds_seeded_foam_and_spray() -> None:
+    source = context((" " * 30,) * 10, 30, 0.2, seed=31)
+
+    first = render_water_ripple(source)
+    second = render_water_ripple(source)
+    text = fragment_list_to_text(first)
+
+    assert first == second
+    assert any(glyph in text for glyph in "•°·")
+    assert any("#87d7ff" in style or "#5f87d7" in style for style, value in first if value.strip())
 
 
 def test_water_ripple_preserves_source_styles_before_the_wave_arrives() -> None:
@@ -97,7 +109,7 @@ def test_plugin_registers_default_and_configured_timing() -> None:
     plugin.register(defaults, {})
     plugin.register(configured, {"duration_seconds": 4, "frames_per_second": 20})
 
-    assert defaults.effects == [RegisteredEffect(render_water_ripple, 2.6, 24.0)]
+    assert defaults.effects == [RegisteredEffect(render_water_ripple, 3.0, 24.0)]
     assert configured.effects == [RegisteredEffect(render_water_ripple, 4.0, 20.0)]
 
 
