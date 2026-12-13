@@ -152,7 +152,7 @@ class SpeakerRule:
                 repeat_seconds=repeat_seconds,
                 repeat_count=repeat_count,
                 frames_per_second=self.frames_per_second,
-                reduced_motion=PresentationStyle(foreground=self.accent_color, bold=True),
+                reduced_motion=PresentationStyle(foreground=self.color, bold=True),
             )
         if self.effect is TextEffectKind.COMET:
             return character_sweep(
