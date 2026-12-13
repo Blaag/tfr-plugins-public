@@ -8,8 +8,14 @@ import pytest
 from tfr.core import CommandBus, EventBus
 from tfr.events import Direction, Event, EventKind, Provenance
 from tfr.gateway_web import browser_event
+from tfr.pager import FormattedRow, wrap_ansi_text
 from tfr.plugins import PluginManager
-from tfr.presentation import PresentationStyle, effect_programs_as_dict, validate_effect_programs
+from tfr.presentation import (
+    ActiveEffectProgram,
+    PresentationStyle,
+    effect_programs_as_dict,
+    validate_effect_programs,
+)
 from tfr.text_effects import TextEffectKind
 
 
@@ -114,6 +120,28 @@ async def test_rules_apply_to_singular_pages() -> None:
 
     assert (programs[0].start, programs[0].end) == (0, 5)
     assert programs[0].variants[0].character_sweep is not None
+
+
+async def test_shimmer_keeps_base_color_when_motion_is_disabled() -> None:
+    plugins = await manager()
+    text = "Alice says, hello"
+    event = speech(text, sender="Alice")
+    (program,) = plugins.presentation_programs(event, text)
+
+    def render(animations_enabled: bool) -> FormattedRow:
+        (row,) = wrap_ansi_text(
+            text,
+            80,
+            presentations=(ActiveEffectProgram(program),),
+            elapsed_seconds=0.7,
+            animations_enabled=animations_enabled,
+        )
+        return row
+
+    animated = render(True)
+    assert any("fg:#ffffff" in style for style, _ in animated)
+    assert render(False) == (("fg:#d70000 bold", "Alice"), ("", " says, hello"))
+    assert render(True) == animated
 
 
 @pytest.mark.parametrize(
